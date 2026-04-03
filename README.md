@@ -1,51 +1,108 @@
+
 # 📂 File Management Toolkit
 
-A specialized suite of Bash utilities engineered for high-performance file organization and disk space optimization. This toolkit provides a streamlined, command-line interface for managing messy directories and eliminating redundant data with cryptographic precision.
+A high-performance suite of utilities designed to optimize storage and standardize file naming conventions. This project combines the speed of Shell scripting with the advanced logic of Python to provide a comprehensive file management environment.
 
----
+## 🛠 Tools Included
 
-## ⚡ Core Utilities
+### 🐍 Python Utility
 
-### 🔍 Duplicate Cleaner (`remove_duplicates.sh`)
-An advanced, multi-stage cleanup engine designed to recover storage space by identifying and purging identical files.
+  * **`duplicate_cleaner.py`**: A robust Python script that leverages cryptographic hashing to identify and purge duplicate files. It offers superior error handling and detailed post-operation reporting.
 
-* **Intelligent Scanning**: Efficiently traverses a target directory of your choice, whether selected from a home-directory list or a manual path.
-* **Dual-Layer Verification**:
-    * **Phase 1**: Rapidly filters files by size to identify potential candidates.
-    * **Phase 2**: Conducts parallelized **SHA-256 hashing**—utilizing your system's full CPU core count—to confirm content identity with zero false positives.
-* **Safety Protocol**: Operates on a "Confirm-Before-Delete" basis and generates comprehensive reports (`duplicate_report.txt` and `hash_table_report.txt`) for a full audit trail of recovered bytes.
+### 🐚 Shell Utilities
 
-### 🛠 Whitespace Sanitizer (`rename_whitespace.sh`)
-A utility focused on system compatibility, converting cumbersome file names into terminal-friendly formats.
+  * **`remove_duplicates.sh`**: A native Bash script optimized for Unix-based systems. It uses parallel processing to scan directories and remove redundant data.
+  * **`rename_whitespace.sh`**: A specialized utility that recursively sanitizes file and folder names by replacing whitespaces with underscores (`_`) for better terminal and web compatibility.
 
-* **Recursive Renaming**: Deep-scans directories to locate files and folders containing spaces.
-* **Standardization**: Automatically transforms spaces into underscores (`_`), ensuring your files remain compatible with scripts and web servers.
-* **Depth-First Logic**: Employs a depth-first search strategy to rename subdirectories safely without losing the path to nested files.
+-----
 
----
+## ✨ Features
 
-## 🛠 Deployment
+  * **Cryptographic Precision**: Uses SHA-256/MD5 hashing to ensure files are identical by content, not just by name.
+  * **Parallel Execution**: Detects system CPU cores to accelerate file hashing operations.
+  * **Recursive Sanitization**: Deep-scans directory trees to standardize naming across entire projects.
+  * **Safety First**: Includes confirmation prompts and detailed audit logs (`duplicate_report.txt`) to prevent accidental data loss.
 
-### 1. Initialization
-Clone the repository and enter the environment:
+-----
+
+## 🚀 Installation
+
+### Prerequisites
+
+  * **Python 3.x**: Required for the `duplicate_cleaner.py` script. [Download here](https://www.python.org/downloads/).
+  * **Unix-based System**: (Linux, macOS, or WSL) for the `.sh` shell scripts.
+
+### Setup
+
+Clone the repository and enter the project directory:
+
 ```bash
 git clone https://github.com/ssd-Ind/file_management.git
 cd file_management
 ```
 
-### 2. Authorization
-Grant execution permissions to the toolkit:
+-----
+
+## 📖 Usage
+
+### 1\. Duplicate Cleaner (Python)
+
+Ideal for cross-platform use and detailed reporting:
+
 ```bash
-chmod +x remove_duplicates.sh rename_whitespace.sh
+python duplicate_cleaner.py /path/to/directory
 ```
 
-### 3. Execution
-Launch the desired module directly from your terminal:
+### 2\. Remove Duplicates (Shell)
+
+Optimized for speed on Linux/macOS environments:
+
 ```bash
-./remove_duplicates.sh
+chmod +x remove_duplicates.sh
+./remove_duplicates.sh /path/to/directory
 ```
 
----
+### 3\. Rename Whitespace (Shell)
 
-## ⚠️ Operation Warning
-> **Caution**: These tools perform bulk file operations. It is strongly recommended to verify your targets and maintain a current backup before initiating mass deletion or renaming sequences.
+Standardize your filenames instantly:
+
+```bash
+chmod +x rename_whitespace.sh
+./rename_whitespace.sh /path/to/directory
+```
+
+-----
+
+## 💡 Examples
+
+**Clean up a Documents folder:**
+
+```bash
+python duplicate_cleaner.py ~/Documents
+```
+
+**Optimize a Photo library:**
+
+```bash
+./remove_duplicates.sh ~/Pictures/Export
+```
+
+**Sanitize a Music library for web-server hosting:**
+
+```bash
+./rename_whitespace.sh ~/Music/Library
+```
+
+-----
+
+## 🤝 Contributing
+
+Contributions are welcome\! If you have ideas for new features or optimizations:
+
+1.  Fork the repository.
+2.  Create your feature branch.
+3.  Submit a pull request with a detailed description of your changes.
+
+## 📄 License
+
+This project is licensed under the **MIT License**. See the [LICENSE](https://www.google.com/search?q=LICENSE) file for details.
