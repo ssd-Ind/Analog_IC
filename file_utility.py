@@ -564,6 +564,7 @@ def rename_entries(
     do_normalize: bool = True,
     include_pattern: Optional[str] = None,
     exclude_pattern: Optional[str] = None,
+    skip_hidden: bool = True,
     verbose: bool = True,
 ) -> list:
     log_entries: list = []
@@ -571,6 +572,9 @@ def rename_entries(
     exclude_re = re.compile(exclude_pattern) if exclude_pattern else None
 
     def should_process(name: str) -> bool:
+        # Skip hidden files/dirs (e.g. .git, .DS_Store, ._metadata) unless opted in
+        if skip_hidden and name.startswith("."):
+            return False
         if include_re and not include_re.search(name):
             return False
         if exclude_re and exclude_re.search(name):
@@ -580,6 +584,11 @@ def rename_entries(
     def process(path: Path, kind: str) -> None:
         name = path.name
         if not should_process(name):
+            return
+
+        # Guard: ephemeral files (e.g. macOS ._* sidecar files) may vanish mid-walk
+        if not path.exists():
+            logging.debug(f"SKIP (no longer exists): {path}")
             return
 
         if kind == "file":
@@ -608,7 +617,14 @@ def rename_entries(
         rprint(f"[dim]{tag}[/dim] ({kind}) [yellow]{path}[/yellow] → [green]{new_path}[/green]")
 
         if not dry_run:
-            path.rename(new_path)
+            try:
+                path.rename(new_path)
+            except FileNotFoundError:
+                logging.warning(f"SKIP (disappeared before rename): {path}")
+                return
+            except OSError as exc:
+                logging.warning(f"SKIP (rename failed): {path} — {exc}")
+                return
 
         log_entries.append({
             "type": kind,
@@ -618,13 +634,32 @@ def rename_entries(
         })
 
     if recursive:
-        for dirpath, dirnames, filenames in os.walk(root, topdown=False):
+        # We need topdown=True so that dirnames[:] pruning actually prevents descent,
+        # but we still want to rename directories AFTER their children (bottom-up) so
+        # that parent renames don't break child paths. Collect dir paths first, then
+        # process files on the way down, and replay dirs in reverse at the end.
+        visited_dirs: list = []
+
+        for dirpath, dirnames, filenames in os.walk(root, topdown=True):
+            # Prune hidden subdirectories BEFORE os.walk descends into them.
+            # This must happen with topdown=True; with topdown=False the tree is
+            # already fully expanded and the in-place mutation has no effect.
+            if skip_hidden:
+                dirnames[:] = [d for d in dirnames if not d.startswith(".")]
+
             current = Path(dirpath)
+
             if rename_files:
                 for fname in filenames:
                     process(current / fname, "file")
+
             if rename_dirs and current != root:
-                process(current, "dir")
+                visited_dirs.append(current)
+
+        # Rename directories bottom-up (deepest first) so parent renames happen last
+        if rename_dirs:
+            for d in reversed(visited_dirs):
+                process(d, "dir")
     else:
         for entry in root.iterdir():
             if entry.is_file() and rename_files:
@@ -716,6 +751,9 @@ Examples:
                           help="JSON log path for undo (default: rename_log.json).")
     p_rename.add_argument("--undo", metavar="LOG_FILE",
                           help="Undo renames from a previously saved log file.")
+    p_rename.add_argument("--include-hidden", action="store_true",
+                          help="Also process hidden files/dirs (names starting with '.'). "
+                               "Default: skip them.")
     p_rename.add_argument("--quiet", "-q", action="store_true")
     p_rename.add_argument("--verbose", "-v", action="store_true")
 
@@ -834,6 +872,7 @@ def run_rename(args: argparse.Namespace) -> None:
         do_normalize=not args.no_normalize,
         include_pattern=args.include,
         exclude_pattern=args.exclude_regex,
+        skip_hidden=not args.include_hidden,
         verbose=not args.quiet,
     )
 
