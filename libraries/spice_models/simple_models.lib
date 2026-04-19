@@ -1,0 +1,169 @@
+* Simple SPICE Models for Analog IC Design
+* Simplified models for educational and prototyping use
+
+* MOSFET Models (Level 1 - Simple)
+
+* NMOS transistor (180nm typical)
+.model nmos_simple nmos (
++ level=1
++ vto=0.4      * Threshold voltage
++ kp=100u      * Transconductance parameter
++ gamma=0.5    * Body effect parameter
++ phi=0.7      * Surface potential
++ lambda=0.1   * Channel length modulation
++ tox=2.5n     * Oxide thickness
++ nsub=1e17    * Substrate doping
++ uo=400       * Mobility
++ ld=0.01u     * Lateral diffusion
++ wd=0.01u     * Width reduction
++ cgso=1e-10   * Gate-source overlap capacitance
++ cgdo=1e-10   * Gate-drain overlap capacitance
++ cgbo=1e-11   * Gate-bulk overlap capacitance
++ cj=5e-4      * Bulk junction capacitance
++ mj=0.5       * Bulk junction grading coefficient
++ pb=0.9       * Bulk junction potential
++ cjsw=1e-10   * Sidewall capacitance
++ mjsw=0.33    * Sidewall grading coefficient
++ pbsw=0.9     * Sidewall potential
+)
+
+* PMOS transistor (180nm typical)
+.model pmos_simple pmos (
++ level=1
++ vto=-0.4     * Threshold voltage
++ kp=50u       * Transconductance parameter
++ gamma=0.6    * Body effect parameter
++ phi=0.7      * Surface potential
++ lambda=0.15  * Channel length modulation
++ tox=2.5n     * Oxide thickness
++ nsub=1e17    * Substrate doping
++ uo=150       * Mobility
++ ld=0.01u     * Lateral diffusion
++ wd=0.01u     * Width reduction
++ cgso=1e-10   * Gate-source overlap capacitance
++ cgdo=1e-10   * Gate-drain overlap capacitance
++ cgbo=1e-11   * Gate-bulk overlap capacitance
++ cj=5e-4      * Bulk junction capacitance
++ mj=0.5       * Bulk junction grading coefficient
++ pb=0.9       * Bulk junction potential
++ cjsw=1e-10   * Sidewall capacitance
++ mjsw=0.33    * Sidewall grading coefficient
++ pbsw=0.9     * Sidewall potential
+)
+
+* Resistor model
+.model resistor_simple R (
++ tc1=0.001    * First order temperature coefficient
++ tc2=0.00001  * Second order temperature coefficient
+)
+
+* Capacitor model
+.model capacitor_simple C (
++ tc1=0.0001   * First order temperature coefficient
++ tc2=0.000001 * Second order temperature coefficient
++ vc1=0.01     * First order voltage coefficient
++ vc2=0.0001   * Second order voltage coefficient
+)
+
+* Diode model
+.model diode_simple D (
++ is=1e-14     * Saturation current
++ n=1.0        * Emission coefficient
++ rs=10        * Series resistance
++ tt=1n        * Transit time
++ cjo=1p       * Zero-bias junction capacitance
++ vj=0.75      * Junction potential
++ m=0.5        * Grading coefficient
++ eg=1.11      * Energy gap
++ xti=3.0      * Saturation current temperature exponent
++ kf=1e-16     * Flicker noise coefficient
++ af=1.0       * Flicker noise exponent
+)
+
+* BJT Models (Gummel-Poon)
+
+* NPN transistor
+.model npn_simple npn (
++ is=1e-16     * Transport saturation current
++ bf=100       * Ideal maximum forward beta
++ br=1         * Ideal maximum reverse beta
++ vaf=100      * Forward Early voltage
++ var=10       * Reverse Early voltage
++ ikf=0.01     * Corner for forward beta high current roll-off
++ ikr=0.01     * Corner for reverse beta high current roll-off
++ ise=1e-16    * B-E leakage saturation current
++ ne=1.5       * B-E leakage emission coefficient
++ isc=1e-16    * B-C leakage saturation current
++ nc=2.0       * B-C leakage emission coefficient
++ rb=100       * Zero bias base resistance
++ rc=10        * Collector resistance
++ re=1         * Emitter resistance
++ cje=1p       * B-E zero-bias depletion capacitance
++ vje=0.75     * B-E built-in potential
++ mje=0.33     * B-E junction grading coefficient
++ cjc=0.5p     * B-C zero-bias depletion capacitance
++ vjc=0.75     * B-C built-in potential
++ mjc=0.33     * B-C junction grading coefficient
++ cjs=2p       * C-S zero-bias depletion capacitance
++ vjs=0.75     * C-S built-in potential
++ mjs=0.5      * C-S junction grading coefficient
++ tf=10p       * Ideal forward transit time
++ tr=100p      * Ideal reverse transit time
++ xtf=0        * Coefficient for bias dependence of tf
++ vtf=0        * Voltage giving VBC dependence of tf
++ itf=0        * High current parameter for effect on tf
++ ptf=0        * Excess phase at 1/(2π*tf) Hz
+)
+
+* Voltage-controlled voltage source (ideal op-amp)
+.model vcvs_ideal vcvs (gain=1e6)
+
+* Current-controlled current source
+.model cccs_ideal cccs (gain=1)
+
+* Voltage-controlled current source (transconductor)
+.model vccs_ideal vccs (gm=0.001)
+
+* Simple subcircuits
+
+* Current mirror (basic)
+.subckt current_mirror_simple in out vss
+m1 out in vss vss nmos_simple w=10u l=180n
+m2 in in vss vss nmos_simple w=10u l=180n
+.ends current_mirror_simple
+
+* Differential pair
+.subckt diff_pair_simple in+ in- out+ out- tail vdd vss
+m1 out+ in+ tail vss nmos_simple w=10u l=180n
+m2 out- in- tail vss nmos_simple w=10u l=180n
+.ends diff_pair_simple
+
+* Two-stage op-amp (simplified)
+.subckt opamp_simple in+ in- out vdd vss
+* First stage: differential pair
+m1 1 in+ 3 vss nmos_simple w=10u l=180n
+m2 2 in- 3 vss nmos_simple w=10u l=180n
+m3 1 1 vdd vdd pmos_simple w=20u l=180n
+m4 2 1 vdd vdd pmos_simple w=20u l=180n
+m5 3 bias vss vss nmos_simple w=20u l=180n
+* Second stage: common source
+m6 out 2 vss vss nmos_simple w=100u l=180n
+m7 out bias vdd vdd pmos_simple w=50u l=180n
+* Bias
+ibias bias vss dc=100u
+* Compensation
+cc out 2 2p
+.ends opamp_simple
+
+* Usage notes:
+* To use these models in your netlist:
+* .include simple_models.lib
+* 
+* Example MOSFET instance:
+* m1 drain gate source bulk nmos_simple w=10u l=180n
+* 
+* Example resistor instance:
+* r1 node1 node2 1k resistor_simple
+* 
+* Example capacitor instance:
+* c1 node1 node2 1p capacitor_simple

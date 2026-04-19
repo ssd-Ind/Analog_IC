@@ -1,0 +1,22 @@
+============================================================
+FINAL PERFORMANCE SUMMARY - OPTIMIZED DIFFERENTIAL PAIR
+============================================================
+
+Circuit: diff_pair_optimized.cir
+Technology: SkyWater PDK Sky130 180nm
+Supply: 1.8V, Tail current: ~200μA
+Transistor sizes: NMOS W=20u L=500n, PMOS W=40u L=500n
+Miller compensation: Cc=2pF
+
+MEASURED PERFORMANCE:
+DC Gain: 28.51 dB (26.64 V/V)
+-3dB Bandwidth: 2390850.94 Hz (2390.85 kHz)
+Unity Gain Frequency: 63898480.43 Hz (63.898 MHz)
+Phase Margin: 181.60°
+
+SPECIFICATION CHECK:
+DC Gain ≥ 30dB: FAIL
+Phase Margin ≥ 60°: PASS
+Bandwidth ≥ 10kHz: PASS
+
+OVERALL: SOME SPECIFICATIONS NOT MET ⚠️

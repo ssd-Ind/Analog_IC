@@ -1,0 +1,166 @@
+* Differential Pair Amplifier with SkyWater PDK - Proper Analysis
+* Using .control block for sequential analyses
+
+* Include custom SkyWater model subset
+.include "../../libraries/spice_models/sky130_custom.lib"
+
+*========================================================================*
+*                         CIRCUIT DEFINITION                             *
+*========================================================================*
+
+* Supply voltages
+Vdd vdd 0 DC 1.8
+Vss vss 0 DC 0
+
+* Bias current
+Ibias bias 0 DC 100u
+
+* Common-mode voltage
+Vcm cm 0 DC 0.9
+
+* Differential input for AC analysis
+* Small signal: 0.5mV differential (1mV peak-to-peak)
+Vac_p ac_p 0 DC 0 AC 0.5m
+Vac_n ac_n 0 DC 0 AC -0.5m
+
+* Sine wave for transient analysis (1mV peak-to-peak, 1MHz)
+Vsine sine_in 0 SIN(0 0.5m 1MEG 0 0 0)
+
+* Input connections using behavioral sources
+* For normal operation (DC bias + AC small signal)
+Bin1 in1 0 V=V(cm) + V(ac_p)
+Bin2 in2 0 V=V(cm) + V(ac_n)
+
+* Differential pair transistors
+M1 out1 in1 tail vss sky130_fd_pr__nfet_01v8 w=10u l=180n
+M2 out2 in2 tail vss sky130_fd_pr__nfet_01v8 w=10u l=180n
+
+* Current mirror load
+M3 out1 out1 vdd vdd sky130_fd_pr__pfet_01v8 w=20u l=180n
+M4 out2 out1 vdd vdd sky130_fd_pr__pfet_01v8 w=20u l=180n
+
+* Tail current source
+M5 tail bias vss vss sky130_fd_pr__nfet_01v8 w=20u l=180n
+
+* Load capacitors
+Cl1 out1 0 100f
+Cl2 out2 0 100f
+
+* Output load resistors
+Rload1 out1 0 10k
+Rload2 out2 0 10k
+
+*========================================================================*
+*                         CONTROL SECTION                               *
+*========================================================================*
+
+.control
+
+echo "=========================================="
+echo "Differential Pair Amplifier Analysis"
+echo "Technology: SkyWater PDK Sky130"
+echo "=========================================="
+
+* 1. DC OPERATING POINT ANALYSIS
+echo ""
+echo "1. DC Operating Point Analysis..."
+op
+print v(out1) v(out2) v(in1) v(in2) v(tail) v(bias)
+print i(Vdd) i(Vss) i(Ibias)
+
+* Save operating point results
+set filetype=ascii
+write Analog_IC/results/op_point.txt v(out1) v(out2) v(in1) v(in2) v(tail) v(bias) i(Vdd) i(Vss) i(Ibias)
+
+* 2. AC ANALYSIS FOR GAIN AND PHASE MARGIN
+echo ""
+echo "2. AC Analysis (Gain and Phase Margin)..."
+
+* Run AC analysis: decade sweep from 1Hz to 1GHz
+ac dec 10 1 1G
+
+* Calculate differential gain
+let diff_out = v(out1) - v(out2)
+let diff_in = v(ac_p) - v(ac_n)
+let gain = diff_out / diff_in
+let gain_db = 20*log10(mag(gain))
+let phase = ph(gain)
+
+* Find gain at DC (low frequency)
+let gain_dc = mag(gain)[0]
+let gain_dc_db = 20*log10(gain_dc)
+
+* Find unity gain frequency (where gain = 1 or 0dB)
+let ugf_index = 0
+while (mag(gain)[ugf_index] > 1 && ugf_index < length(gain)-1)
+  let ugf_index = ugf_index + 1
+end
+let ugf = frequency[ugf_index]
+
+* Find phase at unity gain frequency
+let phase_at_ugf = phase[ugf_index]
+
+* Calculate phase margin (180 + phase at UGF)
+let phase_margin = 180 + phase_at_ugf
+
+* Find gain margin (frequency where phase crosses -180)
+let gm_index = 0
+while (phase[gm_index] > -180 && gm_index < length(phase)-1)
+  let gm_index = gm_index + 1
+end
+let gain_at_gm = mag(gain)[gm_index]
+let gain_margin_db = -20*log10(gain_at_gm)
+
+echo "AC Analysis Results:"
+echo "  DC Gain: {gain_dc} ({gain_dc_db} dB)"
+echo "  Unity Gain Frequency: {ugf} Hz"
+echo "  Phase at UGF: {phase_at_ugf} degrees"
+echo "  Phase Margin: {phase_margin} degrees"
+echo "  Gain Margin: {gain_margin_db} dB"
+
+* Save AC results
+write Analog_IC/results/ac_gain.txt frequency gain_db phase
+write Analog_IC/results/ac_raw.txt frequency vdb(out1) vdb(out2) vp(out1) vp(out2)
+
+* 3. TRANSIENT ANALYSIS WITH SINE INPUT
+echo ""
+echo "3. Transient Analysis with 1mV peak-to-peak sine wave..."
+
+* Modify input for transient analysis
+alter Vsine dc 0 sin(0 0.5m 1MEG 0 0 0)
+alter Bin1 in1 0 V=V(cm) + V(sine_in)
+alter Bin2 in2 0 V=V(cm) - V(sine_in)
+
+* Run transient analysis
+tran 1n 2u
+
+echo "Transient analysis complete"
+echo "  Input: 1MHz sine wave, 1mV peak-to-peak"
+echo "  Duration: 2us (2 periods)"
+
+* Save transient results
+write Analog_IC/results/transient.txt time v(out1) v(out2) v(in1) v(in2) v(sine_in)
+
+* 4. DC SWEEP FOR TRANSFER CHARACTERISTIC
+echo ""
+echo "4. DC Sweep for Transfer Characteristic..."
+
+* Restore original inputs
+alter Bin1 in1 0 V=V(cm) + V(ac_p)
+alter Bin2 in2 0 V=V(cm) + V(ac_n)
+
+* DC sweep of differential input
+dc Vac_p -10m 10m 0.1m
+
+* Save DC sweep results
+write Analog_IC/results/dc_sweep.txt v(ac_p) v(out1) v(out2)
+
+echo ""
+echo "=========================================="
+echo "All analyses completed successfully!"
+echo "Results saved to Analog_IC/results/"
+echo "=========================================="
+
+.endc
+
+.end

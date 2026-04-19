@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Stability Analysis - Optimized Differential Pair</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        h1 { color: #333; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .plot { margin: 20px 0; border: 1px solid #ddd; padding: 10px; }
+        .metrics { background: #f5f5f5; padding: 15px; border-radius: 5px; margin: 20px 0; }
+        .spec-check { background: #e8f4f8; padding: 15px; border-radius: 5px; }
+        .pass { color: green; font-weight: bold; }
+        .fail { color: red; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Stability Analysis - Optimized Differential Pair Amplifier</h1>
+        
+        <div class="metrics">
+            <h2>Key Metrics</h2>
+            <p><strong>DC Gain:</strong> 28.51 dB (26.64 V/V)</p>
+            <p><strong>Phase Margin:</strong> 181.60°</p>
+            <p><strong>Bandwidth:</strong> 2390.85 kHz</p>
+            <p><strong>Unity Gain Frequency:</strong> 63.90 MHz</p>
+        </div>
+        
+        <div class="spec-check">
+            <h2>Specification Check</h2>
+            <p>DC Gain ≥ 30dB: <span class="fail">FAIL</span> (28.51 dB)</p>
+            <p>Phase Margin ≥ 60°: <span class="pass">PASS</span> (181.60°)</p>
+            <p>Bandwidth ≥ 10kHz: <span class="pass">PASS</span> (2390.85 kHz)</p>
+        </div>
+        
+        <div class="plot">
+            <h2>Bode Plot</h2>
+            <img src="bode_plot.png" alt="Bode Plot" style="width: 100%; max-width: 800px;">
+        </div>
+        
+        <div class="plot">
+            <h2>Stability Margin Plot</h2>
+            <img src="stability_margin_plot.png" alt="Stability Margin Plot" style="width: 100%; max-width: 800px;">
+        </div>
+        
+        <div class="plot">
+            <h2>Polar Stability Plot</h2>
+            <img src="polar_stability_plot.png" alt="Polar Stability Plot" style="width: 100%; max-width: 800px;">
+        </div>
+        
+        <p><a href="stability_analysis_report.txt">Download detailed report</a></p>
+        <p>Generated on: 2026-04-19 16:20:47</p>
+    </div>
+</body>
+</html>

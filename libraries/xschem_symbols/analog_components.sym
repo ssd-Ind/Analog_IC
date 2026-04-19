@@ -1,0 +1,308 @@
+# XSCHEM Symbol Library for Analog IC Design
+# Created for open-source analog IC design workflow
+
+# NMOS Transistor (4-terminal)
+symbol nmos {
+  name="NMOS Transistor"
+  pins=4
+  attribs="model=nmos w=1u l=180n m=1"
+  
+  # Symbol definition
+  line 0,0 0,20
+  line 0,20 20,20
+  line 20,20 20,0
+  line 20,0 0,0
+  
+  # Gate
+  line 10,-10 10,0
+  text 12,-8 "G"
+  
+  # Drain
+  line 20,10 30,10
+  text 22,12 "D"
+  
+  # Source
+  line 0,10 -10,10
+  text -12,12 "S"
+  
+  # Bulk
+  line 10,20 10,30
+  text 12,22 "B"
+  
+  # Arrow indicating NMOS
+  line 15,5 18,8
+  line 15,5 12,8
+}
+
+# PMOS Transistor (4-terminal)
+symbol pmos {
+  name="PMOS Transistor"
+  pins=4
+  attribs="model=pmos w=1u l=180n m=1"
+  
+  # Symbol definition
+  line 0,0 0,20
+  line 0,20 20,20
+  line 20,20 20,0
+  line 20,0 0,0
+  
+  # Gate
+  line 10,-10 10,0
+  text 12,-8 "G"
+  
+  # Drain
+  line 20,10 30,10
+  text 22,12 "D"
+  
+  # Source
+  line 0,10 -10,10
+  text -12,12 "S"
+  
+  # Bulk
+  line 10,20 10,30
+  text 12,22 "B"
+  
+  # Circle indicating PMOS
+  circle 15,5 3
+}
+
+# Resistor
+symbol resistor {
+  name="Resistor"
+  pins=2
+  attribs="value=1k"
+  
+  # Resistor symbol (zigzag)
+  line 0,10 5,0
+  line 5,0 10,20
+  line 10,20 15,0
+  line 15,0 20,20
+  line 20,20 25,0
+  line 25,0 30,10
+  
+  # Terminals
+  line -10,10 0,10
+  line 30,10 40,10
+  
+  text 15,25 "R"
+}
+
+# Capacitor
+symbol capacitor {
+  name="Capacitor"
+  pins=2
+  attribs="value=1p"
+  
+  # Capacitor plates
+  line 0,0 0,20
+  line 20,0 20,20
+  
+  # Terminals
+  line -10,10 0,10
+  line 20,10 30,10
+  
+  text 10,25 "C"
+}
+
+# Inductor
+symbol inductor {
+  name="Inductor"
+  pins=2
+  attribs="value=1n"
+  
+  # Inductor coils
+  arc 0,10 5,10 180
+  arc 5,10 10,10 180
+  arc 10,10 15,10 180
+  arc 15,10 20,10 180
+  
+  # Terminals
+  line -10,10 0,10
+  line 20,10 30,10
+  
+  text 10,25 "L"
+}
+
+# Voltage Source (DC)
+symbol vdc {
+  name="DC Voltage Source"
+  pins=2
+  attribs="value=1.8"
+  
+  # Circle
+  circle 15,10 10
+  
+  # Plus and minus
+  line 15,5 15,15
+  line 12,10 18,10
+  
+  # Terminals
+  line -10,10 5,10
+  line 25,10 40,10
+  
+  text 15,25 "Vdc"
+}
+
+# Current Source (DC)
+symbol idc {
+  name="DC Current Source"
+  pins=2
+  attribs="value=100u"
+  
+  # Circle
+  circle 15,10 10
+  
+  # Arrow
+  line 10,10 20,10
+  line 18,8 20,10
+  line 18,12 20,10
+  
+  # Terminals
+  line -10,10 5,10
+  line 25,10 40,10
+  
+  text 15,25 "Idc"
+}
+
+# Voltage Source (AC)
+symbol vac {
+  name="AC Voltage Source"
+  pins=2
+  attribs="value=1 ac=1"
+  
+  # Circle
+  circle 15,10 10
+  
+  # Sine wave symbol
+  line 10,10 12,5
+  line 12,5 15,15
+  line 15,15 18,5
+  line 18,5 20,10
+  
+  # Terminals
+  line -10,10 5,10
+  line 25,10 40,10
+  
+  text 15,25 "Vac"
+}
+
+# Ground
+symbol gnd {
+  name="Ground"
+  pins=1
+  
+  # Ground symbol
+  line 0,0 0,10
+  line -10,10 10,10
+  line -7,15 7,15
+  line -4,20 4,20
+  
+  text 0,25 "GND"
+}
+
+# Operational Amplifier (ideal)
+symbol opamp {
+  name="Operational Amplifier"
+  pins=5
+  
+  # Triangle
+  line 0,0 40,20
+  line 0,40 40,20
+  line 0,0 0,40
+  
+  # Inputs
+  line -10,10 0,10
+  text -12,12 "-"
+  line -10,30 0,30
+  text -12,32 "+"
+  
+  # Output
+  line 40,20 50,20
+  text 42,22 "out"
+  
+  # Power supplies
+  line 20,0 20,-10
+  text 22,-8 "V+"
+  line 20,40 20,50
+  text 22,42 "V-"
+  
+  text 20,20 "OP"
+}
+
+# Current Mirror (basic)
+symbol current_mirror {
+  name="Current Mirror"
+  pins=3
+  
+  # Two transistors
+  line 0,0 0,20
+  line 0,20 20,20
+  line 20,20 20,0
+  line 20,0 0,0
+  
+  line 30,0 30,20
+  line 30,20 50,20
+  line 50,20 50,0
+  line 50,0 30,0
+  
+  # Gates connected
+  line 10,0 10,-10
+  line 40,0 40,-10
+  line 10,-10 40,-10
+  
+  # Drains
+  line 20,10 30,10
+  text 25,12 "in"
+  line 50,10 60,10
+  text 55,12 "out"
+  
+  # Sources
+  line 0,10 -10,10
+  line 30,10 20,10
+  
+  text 25,25 "CM"
+}
+
+# Differential Pair
+symbol diff_pair {
+  name="Differential Pair"
+  pins=6
+  
+  # Two transistors
+  line 0,0 0,20
+  line 0,20 20,20
+  line 20,20 20,0
+  line 20,0 0,0
+  
+  line 30,0 30,20
+  line 30,20 50,20
+  line 50,20 50,0
+  line 50,0 30,0
+  
+  # Gates
+  line 10,0 10,-10
+  text 12,-8 "in+"
+  line 40,0 40,-10
+  text 42,-8 "in-"
+  
+  # Drains
+  line 20,10 30,10
+  text 25,12 "out+"
+  line 50,10 60,10
+  text 55,12 "out-"
+  
+  # Sources connected to tail
+  line 0,10 -10,10
+  line 30,10 20,10
+  line -10,10 25,30
+  line 25,30 60,10
+  text 25,32 "tail"
+  
+  text 25,25 "DP"
+}
+
+# Library information
+text 0,100 "Analog IC Design Symbol Library"
+text 0,110 "Version: 1.0"
+text 0,120 "Date: $(date)"
+text 0,130 "For use with XSCHEM and ngspice"

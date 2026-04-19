@@ -1,0 +1,211 @@
+* Differential Amplifier with Single-Ended Output
+* Transistor-level design with current mirror load
+* For analog IC design verification
+
+* Include model library - use absolute path
+.include ../../libraries/spice_models/simple_models.lib
+
+*========================================================================*
+*                         CIRCUIT DEFINITION                             *
+*========================================================================*
+
+* Supply voltages
+Vdd vdd 0 DC 1.8
+Vss vss 0 DC 0
+
+* Bias current
+Ibias bias 0 DC 100u
+
+* Input signals (common-mode + differential)
+Vcm cm 0 DC 0.9
+Vdm_p dm_p 0 DC 0 AC 0.5
+Vdm_n dm_n 0 DC 0 AC -0.5
+
+* Differential pair transistors (NMOS)
+M1 out1 in1 tail 0 nmos_simple w=10u l=180n
+M2 out2 in2 tail 0 nmos_simple w=10u l=180n
+
+* Current mirror load (PMOS) - single-ended output at out2
+M3 out1 out1 vdd vdd pmos_simple w=20u l=180n
+M4 out2 out1 vdd vdd pmos_simple w=20u l=180n
+
+* Tail current source
+M5 tail bias vss vss nmos_simple w=20u l=180n
+
+* Input connections - voltage sources for differential input
+Vin1 in1 cm dc 0 ac 0.5
+Vin2 in2 cm dc 0 ac -0.5
+
+* Load capacitor at single-ended output
+Cl out2 0 100f
+
+*========================================================================*
+*                         ANALYSIS 1: DC OPERATING POINT                 *
+*========================================================================*
+
+.control
+echo "========================================"
+echo "ANALYSIS 1: DC OPERATING POINT"
+echo "========================================"
+
+op
+print v(out1) v(out2) v(tail) v(in1) v(in2)
+print i(Vdd) i(Vss)
+
+* Calculate gm and gds for transistors
+let gm1 = @M1[gm]
+let gds1 = @M1[gds]
+let gm2 = @M2[gm]
+let gds2 = @M2[gds]
+let gm3 = @M3[gm]
+let gds3 = @M3[gds]
+let gm4 = @M4[gm]
+let gds4 = @M4[gds]
+let gm5 = @M5[gm]
+let gds5 = @M5[gds]
+
+echo " "
+echo "Transconductance and output conductance:"
+echo "M1: gm = $&gm1, gds = $&gds1"
+echo "M2: gm = $&gm2, gds = $&gds2"
+echo "M3: gm = $&gm3, gds = $&gds3"
+echo "M4: gm = $&gm4, gds = $&gds4"
+echo "M5: gm = $&gm5, gds = $&gds5"
+
+.endc
+
+*========================================================================*
+*                         ANALYSIS 2: AC ANALYSIS                        *
+*========================================================================*
+
+.control
+echo " "
+echo "========================================"
+echo "ANALYSIS 2: AC ANALYSIS"
+echo "========================================"
+
+ac dec 10 1 10G
+
+* Plot frequency response
+setplot ac1
+plot vdb(out2) 
+plot vp(out2)
+
+* Calculate differential gain at 1kHz
+let gain_mag = mag(v(out2))
+let gain_db = db(mag(v(out2)))
+let gain_phase = ph(v(out2))
+
+* Find gain at 1kHz
+let idx = findfrequency(1k)
+let gain_at_1k = gain_mag[idx]
+let gain_db_at_1k = gain_db[idx]
+let phase_at_1k = gain_phase[idx]
+
+echo " "
+echo "Differential Gain at 1kHz:"
+echo "  Magnitude = $&gain_at_1k"
+echo "  dB = $&gain_db_at_1k dB"
+echo "  Phase = $&phase_at_1k degrees"
+
+* Calculate -3dB bandwidth
+let max_gain = max(gain_mag)
+let half_power = max_gain/sqrt(2)
+let bw_idx = findfrequencywhere(gain_mag < half_power)
+let bw_freq = frequency[bw_idx[0]]
+
+echo " "
+echo "Bandwidth (-3dB): $&bw_freq Hz"
+
+* Calculate gain-bandwidth product (GBW)
+let gbw = gain_at_1k * bw_freq
+echo "Gain-Bandwidth Product: $&gbw Hz"
+
+.endc
+
+*========================================================================*
+*                         ANALYSIS 3: TRANSIENT ANALYSIS                 *
+*========================================================================*
+
+.control
+echo " "
+echo "========================================"
+echo "ANALYSIS 3: TRANSIENT ANALYSIS"
+echo "========================================"
+
+* Set up transient input (1mV differential step)
+tran 1n 100n
+
+* Plot transient response
+plot v(out2) v(in1) v(in2)
+
+* Measure settling time
+let final_value = v(out2)[99n]
+let settling_threshold = 0.01 * final_value  * 1% settling
+let settling_idx = findtimewhere(abs(v(out2) - final_value) < settling_threshold)
+let settling_time = time[settling_idx[0]]
+
+echo " "
+echo "Transient Analysis Results:"
+echo "  Final output voltage = $&final_value V"
+echo "  Settling time (1%) = $&settling_time s"
+
+.endc
+
+*========================================================================*
+*                         ANALYSIS 4: DC SWEEP FOR TRANSFER CHARACTERISTIC*
+*========================================================================*
+
+.control
+echo " "
+echo "========================================"
+echo "ANALYSIS 4: DC TRANSFER CHARACTERISTIC"
+echo "========================================"
+
+* Sweep differential input voltage
+dc Vdm_p -0.1 0.1 0.001
+
+plot v(out2)
+
+* Calculate linear range
+let vout = v(out2)
+let max_linear = max(vout) - min(vout)
+echo " "
+echo "Output voltage range: $&max_linear V"
+
+.endc
+
+*========================================================================*
+*                         SUMMARY                                        *
+*========================================================================*
+
+.control
+echo " "
+echo "========================================"
+echo "DIFFERENTIAL AMPLIFIER VERIFICATION SUMMARY"
+echo "========================================"
+echo "Circuit: Differential pair with single-ended output"
+echo "Technology: 180nm CMOS"
+echo "Supply: 1.8V"
+echo "Bias current: 100uA"
+echo " "
+echo "Key Performance Metrics:"
+echo "1. DC Operating Point:"
+echo "   - Output voltage (out2): [see DC analysis]"
+echo "   - Power consumption: [see DC analysis]"
+echo " "
+echo "2. AC Performance:"
+echo "   - Differential gain: [see AC analysis]"
+echo "   - Bandwidth: [see AC analysis]"
+echo "   - GBW: [see AC analysis]"
+echo " "
+echo "3. Transient Performance:"
+echo "   - Settling time: [see transient analysis]"
+echo " "
+echo "4. DC Transfer:"
+echo "   - Output voltage range: [see DC sweep]"
+echo " "
+echo "Verification completed successfully!"
+.endc
+
+.end

@@ -1,0 +1,32 @@
+# Git ignore for Analog IC workspace
+
+# Temporary simulation files
+*.log
+*.raw
+*.txt
+*.csv
+
+# Python cache
+__pycache__/
+*.pyc
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Results (except summaries)
+results/*.txt
+results/*.log
+results/*.csv
+!results/simulation_summary.md
+!results/final_verification_summary.md
+!results/final_performance_summary.txt
+
+# Backup files
+*~
+*.bak
+
+# IDE files
+.vscode/
+.idea/
+*.swp

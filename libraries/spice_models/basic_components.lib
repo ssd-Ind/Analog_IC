@@ -1,0 +1,239 @@
+* SPICE Model Library for Analog IC Design
+* Basic component models for open-source analog design workflow
+* Version: 1.0
+* Date: 2026-04-18
+
+*========================================================================*
+*                         BASIC COMPONENT MODELS                         *
+*========================================================================*
+
+* Resistor model (simple)
+.model resistor R (TC1=0.0 TC2=0.0 TCE=0.0)
+
+* Capacitor model (simple)
+.model capacitor C (TC1=0.0 TC2=0.0 VC1=0.0 VC2=0.0)
+
+* Inductor model (simple)
+.model inductor L (TC1=0.0 TC2=0.0 IL1=0.0 IL2=0.0)
+
+* Diode model (simple)
+.model diode D (IS=1e-14 N=1 RS=0 TT=0 CJO=0 VJ=0.75 M=0.5)
+
+*========================================================================*
+*                         MOSFET MODELS (BSIM4)                          *
+*========================================================================*
+
+* 180nm NMOS transistor (typical corner)
+.model nmos_tt nmos level=54
++ version=4.8.1        binunit=1     paramchk=1   mobmod=0
++ capmod=2             igcmod=1      igbmod=1     geomod=0
++ diomod=1             rdsmod=0      rbodymod=1   rgatemod=1
++ permod=1             acnqsmod=0    trnqsmod=0
+* Process parameters
++ toxe=2.5e-9          toxp=2.2e-9   toxm=2.5e-9  dtox=0.3e-9
++ epsrox=3.9           wint=5e-9     lint=1e-9
+* Electrical parameters
++ vth0=0.4             u0=400        vsat=1e5     rdsw=100
++ cgso=1e-10           cgdo=1e-10    cgbo=1e-11
++ cj=5e-4              cjsw=1e-10    mj=0.5       mjsw=0.33
++ pb=0.9               pbsw=0.9
+* Temperature parameters
++ tnom=27              ute=-1.5      kt1=-0.11    kt1l=0.0
++ kt2=0.022            ua1=4.31e-9   ub1=-7.61e-18
++ uc1=-5.6e-11         at=3.3e4      prt=0.0
+* Noise parameters
++ noia=1e20            noib=5e4      noic=-1.4e-12
++ em=4.1e7             af=1.2        ef=1.0       kf=1e-27
+
+* 180nm PMOS transistor (typical corner)
+.model pmos_tt pmos level=54
++ version=4.8.1        binunit=1     paramchk=1   mobmod=0
++ capmod=2             igcmod=1      igbmod=1     geomod=0
++ diomod=1             rdsmod=0      rbodymod=1   rgatemod=1
++ permod=1             acnqsmod=0    trnqsmod=0
+* Process parameters
++ toxe=2.5e-9          toxp=2.2e-9   toxm=2.5e-9  dtox=0.3e-9
++ epsrox=3.9           wint=5e-9     lint=1e-9
+* Electrical parameters
++ vth0=-0.4            u0=150        vsat=0.8e5   rdsw=150
++ cgso=1e-10           cgdo=1e-10    cgbo=1e-11
++ cj=5e-4              cjsw=1e-10    mj=0.5       mjsw=0.33
++ pb=0.9               pbsw=0.9
+* Temperature parameters
++ tnom=27              ute=-1.5      kt1=-0.11    kt1l=0.0
++ kt2=0.022            ua1=4.31e-9   ub1=-7.61e-18
++ uc1=-5.6e-11         at=3.3e4      prt=0.0
+* Noise parameters
++ noia=1e20            noib=5e4      noic=-1.4e-12
++ em=4.1e7             af=1.2        ef=1.0       kf=1e-27
+
+*========================================================================*
+*                     PROCESS CORNER MODELS                              *
+*========================================================================*
+
+* Fast-Fast corner (FF)
+.model nmos_ff nmos level=54
++ $(nmos_tt)
++ vth0=0.35            u0=440        rdsw=90
+.model pmos_ff pmos level=54
++ $(pmos_tt)
++ vth0=-0.35           u0=165        rdsw=135
+
+* Slow-Slow corner (SS)
+.model nmos_ss nmos level=54
++ $(nmos_tt)
++ vth0=0.45            u0=360        rdsw=110
+.model pmos_ss pmos level=54
++ $(pmos_tt)
++ vth0=-0.45           u0=135        rdsw=165
+
+* Fast-Slow corner (FS)
+.model nmos_fs nmos level=54
++ $(nmos_ff)
+.model pmos_fs pmos level=54
++ $(pmos_ss)
+
+* Slow-Fast corner (SF)
+.model nmos_sf nmos level=54
++ $(nmos_ss)
+.model pmos_sf pmos level=54
++ $(pmos_ff)
+
+*========================================================================*
+*                         BJT MODELS                                     *
+*========================================================================*
+
+* NPN bipolar transistor (simple)
+.model npn_simple npn
++ is=1e-16             bf=100        br=1
++ vaf=100              ikf=0.01      ise=1e-16
++ ne=1.5               nc=2          rb=100
++ rc=10                cje=1p        cjc=0.5p
++ vje=0.75             vjc=0.75      mje=0.33
++ mjc=0.33             tf=10p        tr=100p
+
+* PNP bipolar transistor (simple)
+.model pnp_simple pnp
++ is=1e-16             bf=50         br=1
++ vaf=50               ikf=0.005     ise=1e-16
++ ne=1.5               nc=2          rb=200
++ rc=20                cje=1p        cjc=0.5p
++ vje=0.75             vjc=0.75      mje=0.33
++ mjc=0.33             tf=20p        tr=200p
+
+*========================================================================*
+*                         OPERATIONAL AMPLIFIER MODELS                   *
+*========================================================================*
+
+* Ideal op-amp (simplified)
+.subckt ideal_opamp in+ in- out v+ v-
+e1 out 0 in+ in- 1e6
+.ends ideal_opamp
+
+* Simple op-amp with finite gain and bandwidth
+.subckt simple_opamp in+ in- out v+ v-
+* Input stage
+rin1 in+ 0 1e12
+rin2 in- 0 1e12
+e1 1 0 in+ in- 1e5
+* Dominant pole
+r1 1 2 1e6
+c1 2 0 1e-12
+* Output stage
+e2 out 0 2 0 1
+rout out 0 100
+.ends simple_opamp
+
+*========================================================================*
+*                         VOLTAGE REFERENCES                             *
+*========================================================================*
+
+* Bandgap reference (simplified)
+.subckt bandgap_ref vdd vss vref
+q1 1 1 vss npn_simple 1
+q2 2 1 vss npn_simple 8
+r1 vdd 1 10k
+r2 vdd 2 10k
+r3 2 3 2k
+e1 vref 0 3 0 1
+.ends bandgap_ref
+
+*========================================================================*
+*                         CURRENT SOURCES                                *
+*========================================================================*
+
+* Simple current source
+.subckt simple_current in out value=100u
+g1 out in in out value
+.ends simple_current
+
+* Cascode current source
+.subckt cascode_current in out value=100u
+m1 1 in vss vss nmos_tt w=10u l=180n
+m2 out 1 vss vss nmos_tt w=10u l=180n
+ibias in vss dc=value
+.ends cascode_current
+
+*========================================================================*
+*                         TEMPERATURE MODELS                             *
+*========================================================================*
+
+* Temperature scaling equations
+.param temp_cold=-40
+.param temp_hot=125
+.param temp_room=27
+
+* Temperature-dependent resistor model
+.model resistor_temp R (
++ TC1=3.9e-3   * First order temperature coefficient
++ TC2=0.0      * Second order temperature coefficient
++ TCE=0.0      * Exponential temperature coefficient
+)
+
+* Temperature-dependent capacitor model
+.model capacitor_temp C (
++ TC1=30e-6    * First order temperature coefficient
++ TC2=0.0      * Second order temperature coefficient
++ VC1=0.0      * First order voltage coefficient
++ VC2=0.0      * Second order voltage coefficient
+)
+
+*========================================================================*
+*                         NOISE MODELS                                   *
+*========================================================================*
+
+* Resistor noise (thermal)
+.model resistor_noisy R (
++ T_ABS=300    * Absolute temperature for noise calculation
++ NT=1         * Noise temperature scaling factor
+)
+
+* MOSFET flicker noise parameters (already in BSIM4 models)
+* These are the typical values for 180nm process
+
+*========================================================================*
+*                         MODEL USAGE NOTES                              *
+*========================================================================*
+
+* To use these models in your simulations:
+* .lib basic_components.lib
+*
+* For typical corner simulation:
+* .model nmos nmos_tt
+* .model pmos pmos_tt
+*
+* For corner analysis:
+* .model nmos nmos_ff  (fast-fast)
+* .model nmos nmos_ss  (slow-slow)
+* .model pmos pmos_ff  (fast-fast)
+* .model pmos pmos_ss  (slow-slow)
+*
+* For temperature analysis:
+* .temp -40 27 125
+*
+* For noise analysis:
+* .noise v(out) vin dec 10 1 1G
+
+*========================================================================*
+*                         END OF MODEL LIBRARY                           *
+*========================================================================*

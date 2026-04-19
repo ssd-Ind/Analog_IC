@@ -1,0 +1,120 @@
+* Differential Pair Amplifier with SkyWater PDK - FIXED VERSION
+* Transistor-level design with current mirror load
+* For analog IC design education and prototyping
+* Fixed E-element syntax and uses SkyWater PDK models
+
+* Include custom SkyWater model subset
+.include "../../libraries/spice_models/sky130_custom.lib"
+
+*========================================================================*
+*                         CIRCUIT DEFINITION                             *
+*========================================================================*
+
+* Supply voltages
+Vdd vdd 0 DC 1.8
+Vss vss 0 DC 0
+
+* Bias current
+Ibias bias 0 DC 100u
+
+* Input signals (common-mode + differential)
+Vcm cm 0 DC 0.9
+Vdm_p dm_p 0 DC 0 AC 0.5
+Vdm_n dm_n 0 DC 0 AC -0.5
+
+* Differential pair transistors - SkyWater PDK models
+M1 out1 in1 tail vss sky130_fd_pr__nfet_01v8 w=10u l=180n
+M2 out2 in2 tail vss sky130_fd_pr__nfet_01v8 w=10u l=180n
+
+* Current mirror load - SkyWater PDK models
+M3 out1 out1 vdd vdd sky130_fd_pr__pfet_01v8 w=20u l=180n
+M4 out2 out1 vdd vdd sky130_fd_pr__pfet_01v8 w=20u l=180n
+
+* Tail current source - SkyWater PDK model
+M5 tail bias vss vss sky130_fd_pr__nfet_01v8 w=20u l=180n
+
+* Input connections - Fixed behavioral sources (not E-elements)
+* in1 = cm + dm_p, in2 = cm + dm_n
+Bin1 in1 0 V=V(cm) + V(dm_p)
+Bin2 in2 0 V=V(cm) + V(dm_n)
+
+* Load capacitors
+Cl1 out1 0 100f
+Cl2 out2 0 100f
+
+*========================================================================*
+*                         ANALYSIS 1: DC OPERATING POINT                 *
+*========================================================================*
+
+.control
+echo "========================================"
+echo "ANALYSIS 1: DC OPERATING POINT"
+echo "========================================"
+
+op
+print all
+
+echo "========================================"
+echo "ANALYSIS 2: AC ANALYSIS (GAIN/PHASE)"
+echo "========================================"
+
+* AC analysis for frequency response
+ac dec 10 1 1G
+print v(out2)
+
+* Calculate gain in dB
+let gain_mag = v(out2)/0.5  * 0.5V differential input
+let gain_db = 20*log10(mag(gain_mag))
+print gain_db
+
+* Find DC gain
+let gain_dc = mag(gain_mag[1])  * First point (1Hz)
+let gain_dc_db = 20*log10(gain_dc)
+print gain_dc_db
+
+* Find -3dB bandwidth
+let f3db = 0
+let idx = 1
+while (mag(gain_mag[idx]) > gain_dc/sqrt(2) && idx < length(gain_mag))
+  let idx = idx + 1
+end
+if (idx < length(gain_mag))
+  let f3db = frequency[idx]
+  echo "Bandwidth (-3dB): " $&f3db " Hz"
+else
+  echo "Bandwidth not found within simulation range"
+end
+
+* Find phase margin (simplified)
+let phase_deg = ph(v(out2))
+* Find frequency where gain crosses 0dB (unity gain)
+let ugf = 0
+let idx2 = 1
+while (gain_db[idx2] > 0 && idx2 < length(gain_db))
+  let idx2 = idx2 + 1
+end
+if (idx2 < length(gain_db))
+  let ugf = frequency[idx2]
+  let pm = 180 + phase_deg[idx2]
+  echo "Unity Gain Frequency: " $&ugf " Hz"
+  echo "Phase Margin: " $&pm " degrees"
+else
+  echo "Unity gain frequency not found within simulation range"
+end
+
+echo "========================================"
+echo "ANALYSIS 3: TRANSIENT ANALYSIS"
+echo "========================================"
+
+* Transient analysis with sine input
+tran 1n 100n
+print v(out2) v(in1) v(in2)
+
+echo "========================================"
+echo "SIMULATION COMPLETED"
+echo "========================================"
+.endc
+
+*========================================================================*
+*                         END OF NETLIST                                 *
+*========================================================================*

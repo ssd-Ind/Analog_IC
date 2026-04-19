@@ -1,0 +1,80 @@
+# XSCHEM Configuration File
+# For analog IC design workflow
+
+# Set library path with fallback for ANALOG_IC_WORKSPACE
+set xschem_library_paths [list \
+    $env(HOME)/.xschem \
+    /usr/local/share/xschem \
+    /usr/share/xschem \
+]
+
+# Add workspace library path if ANALOG_IC_WORKSPACE is set
+if {[info exists env(ANALOG_IC_WORKSPACE)]} {
+    lappend xschem_library_paths $env(ANALOG_IC_WORKSPACE)/libraries/xschem_symbols
+} else {
+    # Try to guess workspace location (common installation paths)
+    set possible_paths [list \
+        [file normalize [file join [pwd] .. ..]] \
+        [file normalize ~/VSCode_Proj/Analog_IC] \
+        [file normalize ~/Analog_IC] \
+    ]
+    foreach path $possible_paths {
+        set lib_path [file join $path libraries xschem_symbols]
+        if {[file exists $lib_path]} {
+            lappend xschem_library_paths $lib_path
+            set env(ANALOG_IC_WORKSPACE) $path
+            break
+        }
+    }
+}
+
+set XSCHEM_LIBRARY_PATH $xschem_library_paths
+
+# Set netlist format to SPICE
+set netlist_type spice
+
+# Default simulation command
+set simulator_command "ngspice -i %s"
+
+# Colors and display settings
+set dark_colors 0
+set schematic_bg {#ffffff}
+set schematic_fg {#000000}
+set top_window {.}
+
+# Grid settings
+set grid_size 10
+set snap 1
+
+# Text size
+set text_size 12
+
+# Netlist generation options
+set spice_netlist_show_models 1
+set spice_netlist_show_values 1
+set spice_netlist_show_instances 1
+
+# Default device models
+set default_nmos_model "sky130_fd_pr__nfet_01v8"
+set default_pmos_model "sky130_fd_pr__pfet_01v8"
+set default_resistor_model "resistor"
+set default_capacitor_model "capacitor"
+set default_inductor_model "inductor"
+
+# Simulation defaults
+set default_sim_temp 27
+set default_sim_tnom 27
+
+# Bind keys for common operations
+bind . <KeyPress-F5> {xschem generate_netlist}
+bind . <KeyPress-F6> {xschem simulate}
+bind . <KeyPress-F7> {xschem reload}
+
+# Message at startup
+puts "XSCHEM configured for analog IC design"
+puts "Library path: $XSCHEM_LIBRARY_PATH"
+if {[info exists env(ANALOG_IC_WORKSPACE)]} {
+    puts "Workspace: $env(ANALOG_IC_WORKSPACE)"
+} else {
+    puts "Workspace: Not set (using default libraries)"
+}

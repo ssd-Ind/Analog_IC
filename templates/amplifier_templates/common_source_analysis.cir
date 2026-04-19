@@ -1,0 +1,332 @@
+* Common-Source Amplifier Template
+* Transistor-level design with active load
+* For analog IC design education and prototyping
+
+* Include model library
+.lib ../../libraries/spice_models/simple_models.lib
+
+*========================================================================*
+*                         CIRCUIT DEFINITION                             *
+*========================================================================*
+
+* Supply voltages
+Vdd vdd 0 DC 1.8
+Vss vss 0 DC 0
+
+* Bias voltage for current mirror
+Vbias bias 0 DC 0.9
+
+* Input signal
+Vin in 0 DC 0.9 AC 1
+
+* Main transistors
+* NMOS input transistor
+M1 out in vss vss nmos_simple w=10u l=180n
+
+* PMOS current mirror load (M2 mirrors M3)
+M2 out bias vdd vdd pmos_simple w=20u l=180n
+M3 bias bias vdd vdd pmos_simple w=20u l=180n
+
+* Load capacitor (representing next stage input)
+Cl out 0 100f
+
+*========================================================================*
+*                         ANALYSIS 1: DC OPERATING POINT                 *
+*========================================================================*
+
+.control
+echo "========================================"
+echo "ANALYSIS 1: DC OPERATING POINT"
+echo "========================================"
+
+* Calculate DC operating point
+op
+
+* Print important node voltages
+print v(in) v(out) v(bias)
+print v(vdd) v(vss)
+
+* Print transistor operating points
+print @m1[vgs] @m1[vds] @m1[id]
+print @m2[vgs] @m2[vds] @m2[id]
+print @m3[vgs] @m3[vds] @m3[id]
+
+* Check saturation conditions
+let vgs1 = @m1[vgs]
+let vds1 = @m1[vds]
+let vth1 = 0.4
+let vdsat1 = vgs1 - vth1
+
+echo "M1: Vgs = {vgs1} V, Vds = {vds1} V, Vdsat = {vdsat1} V"
+if vds1 > vdsat1
+  echo "M1 is in saturation ✓"
+else
+  echo "M1 is NOT in saturation ✗"
+end
+
+let vgs2 = @m2[vgs]
+let vds2 = @m2[vds]
+let vth2 = -0.4
+let vdsat2 = vgs2 - vth2
+
+echo "M2: |Vgs| = {-vgs2} V, |Vds| = {-vds2} V, |Vdsat| = {-vdsat2} V"
+if vds2 < vdsat2
+  echo "M2 is in saturation ✓"
+else
+  echo "M2 is NOT in saturation ✗"
+end
+
+* Calculate power consumption
+let pwr = (v(vdd) - v(vss)) * (@m2[id] + @m3[id])
+echo "Power consumption: {pwr*1e6} uW"
+.endc
+
+*========================================================================*
+*                         ANALYSIS 2: DC TRANSFER CHARACTERISTIC        *
+*========================================================================*
+
+.dc Vin 0 1.8 0.01
+.plot dc v(out)
+.measure dc gain_slope max deriv(v(out))
+
+.control
+echo ""
+echo "========================================"
+echo "ANALYSIS 2: DC TRANSFER CHARACTERISTIC"
+echo "========================================"
+
+* Find maximum slope (small-signal gain)
+let max_gain = gain_slope
+echo "Maximum small-signal gain: {max_gain} V/V"
+
+* Find input voltage for maximum gain
+let vin_vec = dc1.vector
+let vout_vec = dc2.vector
+let gain_vec = deriv(vout_vec)
+
+let max_idx = 0
+let max_val = 0
+let i = 0
+dowhile i < length(gain_vec)
+  if abs(gain_vec[i]) > abs(max_val)
+    let max_val = gain_vec[i]
+    let max_idx = i
+  end
+  let i = i + 1
+end
+
+echo "Maximum gain at Vin = {vin_vec[max_idx]} V, Vout = {vout_vec[max_idx]} V"
+
+* Calculate output voltage range
+let vout_min = min(vout_vec)
+let vout_max = max(vout_vec)
+let output_swing = vout_max - vout_min
+echo "Output voltage range: {vout_min} V to {vout_max} V"
+echo "Output swing: {output_swing} V"
+.endc
+
+*========================================================================*
+*                         ANALYSIS 3: AC SMALL-SIGNAL ANALYSIS          *
+*========================================================================*
+
+.ac dec 10 1 100G
+.plot ac vdb(out) vp(out)
+
+.control
+echo ""
+echo "========================================"
+echo "ANALYSIS 3: AC SMALL-SIGNAL ANALYSIS"
+echo "========================================"
+
+* Measure low-frequency gain
+let gain_lf = vdb(out)[0]
+echo "Low-frequency gain: {gain_lf} dB"
+
+* Find -3dB bandwidth
+let gain_max = max(vdb(out))
+let bw_idx = 0
+dowhile bw_idx < length(vdb(out)) && vdb(out)[bw_idx] > gain_max - 3
+  let bw_idx = bw_idx + 1
+end
+
+if bw_idx < length(vdb(out))
+  let bw_freq = frequency[bw_idx]
+  echo "-3dB bandwidth: {bw_freq} Hz"
+else
+  echo "-3dB bandwidth: > {frequency[length(frequency)-1]} Hz"
+end
+
+* Find unity gain frequency
+let ugf_idx = 0
+dowhile ugf_idx < length(vdb(out)) && vdb(out)[ugf_idx] > 0
+  let ugf_idx = ugf_idx + 1
+end
+
+if ugf_idx < length(vdb(out))
+  let ugf = frequency[ugf_idx]
+  echo "Unity gain frequency: {ugf} Hz"
+  
+  * Calculate phase margin
+  let phase_at_ugf = vp(out)[ugf_idx]
+  let phase_margin = phase_at_ugf + 180
+  echo "Phase at UGF: {phase_at_ugf} degrees"
+  echo "Phase margin: {phase_margin} degrees"
+else
+  echo "Unity gain frequency: > {frequency[length(frequency)-1]} Hz"
+end
+
+* Calculate gain-bandwidth product
+let gbw = 10^(gain_lf/20) * bw_freq
+echo "Gain-bandwidth product: {gbw} Hz"
+.endc
+
+*========================================================================*
+*                         ANALYSIS 4: TRANSIENT ANALYSIS                *
+*========================================================================*
+
+.tran 1p 10n
+.plot tran v(in) v(out)
+
+.control
+echo ""
+echo "========================================"
+echo "ANALYSIS 4: TRANSIENT ANALYSIS"
+echo "========================================"
+
+* Apply step input
+alter Vin in 0 PULSE(0.85 0.95 0 1p 1p 5n 10n)
+
+* Run transient analysis
+tran 1p 10n
+
+* Measure rise time (10% to 90%)
+let vout_final = 0.95  * Expected final value
+let vout_10 = 0.1 * vout_final
+let vout_90 = 0.9 * vout_final
+
+let t10 = 0
+let t90 = 0
+let i = 0
+dowhile i < length(time) && t10 == 0
+  if v(out)[i] >= vout_10
+    let t10 = time[i]
+  end
+  let i = i + 1
+end
+
+let i = 0
+dowhile i < length(time) && t90 == 0
+  if v(out)[i] >= vout_90
+    let t90 = time[i]
+  end
+  let i = i + 1
+end
+
+if t10 > 0 && t90 > 0
+  let rise_time = t90 - t10
+  echo "Rise time (10%-90%): {rise_time*1e12} ps"
+else
+  echo "Could not measure rise time"
+end
+
+* Measure overshoot
+let vout_max = max(v(out))
+let overshoot = (vout_max - vout_final) / vout_final * 100
+echo "Overshoot: {overshoot} %"
+
+* Calculate slew rate
+let i_max = 0
+let slew_rate = 0
+let i = 1
+dowhile i < length(time)
+  let dv = v(out)[i] - v(out)[i-1]
+  let dt = time[i] - time[i-1]
+  let rate = dv/dt
+  if abs(rate) > abs(slew_rate)
+    let slew_rate = rate
+  end
+  let i = i + 1
+end
+
+echo "Maximum slew rate: {slew_rate*1e-9} V/ns"
+.endc
+
+*========================================================================*
+*                         ANALYSIS 5: PARAMETER SWEEP                   *
+*========================================================================*
+
+.control
+echo ""
+echo "========================================"
+echo "ANALYSIS 5: PARAMETER SWEEP"
+echo "========================================"
+
+* Sweep transistor width
+echo "Sweeping M1 width (W)..."
+
+let widths = vector(5u, 10u, 20u, 40u, 80u)
+let idx = 0
+dowhile idx < length(widths)
+  alter M1 w=widths[idx]
+  
+  * Run DC analysis
+  op
+  let id = @m1[id]
+  let vout = v(out)
+  
+  * Run AC analysis
+  ac dec 10 1 100G
+  let gain = vdb(out)[0]
+  let bw_idx = 0
+  dowhile bw_idx < length(vdb(out)) && vdb(out)[bw_idx] > gain - 3
+    let bw_idx = bw_idx + 1
+  end
+  let bw = frequency[bw_idx] if bw_idx < length(frequency) else frequency[length(frequency)-1]
+  
+  echo "W = {widths[idx]}: Id = {id*1e6} uA, Vout = {vout} V, Gain = {gain} dB, BW = {bw} Hz"
+  
+  let idx = idx + 1
+end
+
+* Restore original width
+alter M1 w=10u
+.endc
+
+*========================================================================*
+*                         SUMMARY                                        *
+*========================================================================*
+
+.control
+echo ""
+echo "========================================"
+echo "COMMON-SOURCE AMPLIFIER SUMMARY"
+echo "========================================"
+echo "Circuit: Common-source with active load"
+echo "Technology: 180nm CMOS"
+echo "Supply voltage: 1.8 V"
+echo ""
+echo "Key Performance Metrics:"
+echo "1. DC gain: ~{max_gain} V/V"
+echo "2. -3dB bandwidth: ~{bw_freq} Hz"
+echo "3. Unity gain frequency: ~{ugf} Hz"
+echo "4. Phase margin: ~{phase_margin} degrees"
+echo "5. Output swing: ~{output_swing} V"
+echo "6. Power consumption: ~{pwr*1e6} uW"
+echo "7. Rise time: ~{rise_time*1e12} ps"
+echo "8. Slew rate: ~{slew_rate*1e-9} V/ns"
+echo ""
+echo "Design Notes:"
+echo "- Increase W1 for higher gain but lower bandwidth"
+echo "- Increase bias current for higher bandwidth but more power"
+echo "- Adjust load capacitor for bandwidth control"
+echo "- Ensure all transistors remain in saturation"
+echo ""
+echo "Next steps:"
+echo "1. Modify transistor sizes for different performance trade-offs"
+echo "2. Add compensation for stability if needed"
+echo "3. Run corner analysis (FF, SS, FS, SF)"
+echo "4. Perform Monte Carlo analysis for robustness"
+echo "========================================"
+.endc
+
+.end
