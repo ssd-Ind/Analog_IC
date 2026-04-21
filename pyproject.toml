@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "file-organizer"
 version = "1.0.0"
-description = "A simple script to organize files by type"
+description = "File Management Toolkit: Organize files, remove duplicates, and sanitize filenames"
 readme = "README.md"
 license = {file = "LICENSE"}
 requires-python = ">=3.6"
@@ -16,7 +16,7 @@ classifiers = [
 ]
 
 [project.scripts]
-organize-files = "organize_files:main"
+organize-files = "src.organize_files:main"
 
 [tool.setuptools]
-packages = []
+packages = ["src"]
