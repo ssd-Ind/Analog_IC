@@ -67,7 +67,7 @@ class DuplicateCleaner:
                 with open(self.config_file, 'r') as f:
                     loaded = json.load(f)
                     default_config.update(loaded)
-            except:
+            except (json.JSONDecodeError, OSError):
                 pass
         
         return default_config
@@ -210,7 +210,7 @@ class DuplicateCleaner:
                 return True
             if self.config['max_size'] > 0 and size > self.config['max_size']:
                 return True
-        except:
+        except OSError:
             return True
         
         return False
@@ -279,7 +279,7 @@ class DuplicateCleaner:
                             size_map[size].append(file_path)
                             self.total_files += 1
                             progress.update(task, description=f"[yellow]Collected {self.total_files} files...")
-                        except:
+                        except OSError:
                             continue
         else:
             print("Collecting files...")
@@ -296,7 +296,7 @@ class DuplicateCleaner:
                         size = file_path.stat().st_size
                         size_map[size].append(file_path)
                         self.total_files += 1
-                    except:
+                    except OSError:
                         continue
         
         # Step 2: Filter potential duplicates (same size)

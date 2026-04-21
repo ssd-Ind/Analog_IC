@@ -237,7 +237,7 @@ def load_config() -> dict:
         try:
             with open(CONFIG_PATH) as f:
                 config.update(json.load(f))
-        except Exception:
+        except (json.JSONDecodeError, OSError):
             pass
     return config
 
@@ -281,7 +281,7 @@ def hash_file(path: Path, config: dict) -> Optional[str]:
                 while chunk := f.read(65536):
                     hasher.update(chunk)
         return hasher.hexdigest()
-    except Exception:
+    except (OSError, IOError):
         return None
 
 

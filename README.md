@@ -12,7 +12,7 @@ A high-performance suite of utilities designed to optimize storage and standardi
 
 * **`duplicate_cleaner.py`** – A robust Python script that leverages cryptographic hashing to identify and purge duplicate files. It offers superior error handling and detailed post‑operation reporting.
 * **`file_utility.py`** – A unified command‑line tool combining duplicate detection and smart renaming with Unicode/transliteration support. Offers dry‑run, undo logs, trash‑based deletion, and parallel hashing.
-* **`organize_files.py`** – A simple Python script to organize cluttered files by moving them into categorized subfolders based on file types.
+* **`organize_files.py`** – A Python script to organize cluttered files by moving them into categorized subfolders based on file types. Includes optional empty directory cleanup and duplicate file handling.
 
 ### 🐚 Shell Utilities
 
@@ -34,6 +34,8 @@ A high-performance suite of utilities designed to optimize storage and standardi
 * **Unified CLI** – `file_utility.py` provides a single entry point with subcommands (`dupes`, `rename`) and consistent flags.
 * **Dry‑Run & Undo** – Preview changes before applying them; keep a JSON log to revert renames if needed.
 * **Cross‑Platform** – Works on Linux, macOS, and Windows (via WSL) with graceful fallbacks for missing dependencies.
+* **Robust Error Handling** – Specific exception catching prevents crashes and provides clear error messages.
+* **Empty Directory Cleanup** – Optionally remove empty directories after organizing files to keep your folder structure tidy.
 
 ---
 
@@ -127,10 +129,19 @@ Standardize your filenames instantly:
 
 ### 5. File Organizer (Python)
 
-Organize cluttered files by type:
+Organize cluttered files by type with optional empty directory cleanup:
 
 ```bash
 python src/organize_files.py /path/to/directory
+```
+
+**Options:**
+* `--clean-empty` – Remove empty directories after organizing (excluding category folders).
+* `--dry-run` – Preview changes without moving files (planned feature).
+
+**Example with cleanup:**
+```bash
+python src/organize_files.py ~/Downloads --clean-empty
 ```
 
 ---
@@ -171,6 +182,12 @@ python src/file_utility.py rename ~/Documents/Projects --undo-log rename_log.jso
 
 ```bash
 python src/organize_files.py ~/Downloads
+```
+
+**Organize and clean empty directories:**
+
+```bash
+python src/organize_files.py ~/Downloads --clean-empty
 ```
 
 ---
@@ -231,65 +248,3 @@ This project is licensed under the **MIT License**. See the [LICENSE](LICENSE) f
 * Built with ❤️ for developers and system administrators who need reliable file‑management automation.
 * Inspired by everyday frustrations with duplicate files and messy filenames.
 * Thanks to the open‑source community for libraries like `rich`, `send2trash`, and the countless tools that make projects like this possible.
-
-# File Organizer
-
-A simple Python script to organize cluttered files in a directory by moving them into categorized subfolders based on file types.
-
-## Features
-
-- Automatically categorizes files into folders like Images, Documents, Videos, Audio, etc.
-- Handles duplicates by renaming them (e.g., file_1.ext, file_2.ext).
-- Works recursively through subdirectories.
-- No external dependencies required.
-
-## Installation
-
-1. Clone this repository or download the `organize_files.py` script.
-2. Ensure you have Python 3.x installed.
-
-## Usage
-
-Run the script from the command line:
-
-```bash
-python organize_files.py <directory_path>
-```
-
-Replace `<directory_path>` with the path to the directory you want to organize.
-
-### Example
-
-```bash
-python organize_files.py /path/to/cluttered/folder
-```
-
-This will create subfolders in the specified directory and move files accordingly.
-
-## Categories
-
-The script organizes files into the following categories:
-
-- **Images**: .jpg, .jpeg, .png, .gif, .bmp, .tiff, .svg
-- **Videos**: .mp4, .avi, .mkv, .mov, .wmv, .flv
-- **Documents**: .pdf, .doc, .docx, .txt, .rtf, .odt
-- **Spreadsheets**: .xls, .xlsx, .csv
-- **Presentations**: .ppt, .pptx
-- **Archives**: .zip, .rar, .7z, .tar, .gz
-- **Audio**: .mp3, .wav, .flac, .aac
-- **Code**: .py, .js, .html, .css, .java, .cpp, .c
-- **Executables**: .exe, .msi, .dmg
-- **Others**: Any unrecognized file types
-
-## Warning
-
-- The script moves files permanently. Make sure to back up important data before running.
-- It does not delete files, only reorganizes them.
-
-## Contributing
-
-Feel free to submit issues or pull requests for improvements.
-
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
