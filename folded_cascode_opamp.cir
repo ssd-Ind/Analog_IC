@@ -1,0 +1,131 @@
+* Folded Cascode Operational Amplifier - 65nm CMOS
+* Designed for: VDD=1.2V, GBW>100MHz, Gain>70dB, Power<500μW
+
+* MOSFET Models (Generic 65nm parameters)
+.model NMOS65 nmos (
++ LEVEL=54 VERSION=4.8
++ TOX=1.5E-9 NSUB=1E17 GAMMA=0.2
++ PHI=0.7 VTO=0.35 DELTA=0.1
++ UO=350 ETA=0.1 THETA=0.1
++ KP=200E-6 VMAX=1E5 LAMBDA=0.08
++ CGDO=0.3E-9 CGSO=0.3E-9 CGBO=0.1E-9
++ CJ=0.5E-3 MJ=0.5 CJSW=0.3E-9 MJSW=0.3
+)
+
+.model PMOS65 pmos (
++ LEVEL=54 VERSION=4.8
++ TOX=1.5E-9 NSUB=1E17 GAMMA=0.2
++ PHI=0.7 VTO=-0.35 DELTA=0.1
++ UO=100 ETA=0.1 THETA=0.1
++ KP=100E-6 VMAX=1E5 LAMBDA=0.1
++ CGDO=0.3E-9 CGSO=0.3E-9 CGBO=0.1E-9
++ CJ=0.5E-3 MJ=0.5 CJSW=0.3E-9 MJSW=0.3
+)
+
+* Power Supplies
+VDD VDD 0 DC 1.2
+VSS VSS 0 DC 0
+
+* Input Signals
+VINP INP 0 DC 0.6 AC 1 0
+VINN INN 0 DC 0.6 AC 0 0
+
+* Load Capacitance
+CL OUT 0 500fF
+
+* Compensation Capacitor (Miller)
+CC OUT COMP 700fF
+
+* Main Amplifier Circuit
+
+* Input Differential Pair (PMOS)
+M1 N1 INP VDD VDD PMOS65 W=4.2u L=0.2u
+M2 N2 INN VDD VDD PMOS65 W=4.2u L=0.2u
+
+* Tail Current Source
+MTAIL NTAIL NTAIL VDD VDD PMOS65 W=8.4u L=0.3u
+ITail NTAIL VSS 48u
+
+* PMOS Cascode Transistors
+M3 N3 VBIAS3 N1 VDD PMOS65 W=9.5u L=0.2u
+M4 OUT VBIAS3 N2 VDD PMOS65 W=9.5u L=0.2u
+
+* PMOS Current Sources (folded branch)
+M5 N3 VBIAS1 VDD VDD PMOS65 W=12.8u L=0.3u
+M6 OUT VBIAS1 VDD VDD PMOS65 W=12.8u L=0.3u
+
+* NMOS Current Sources
+M7 N3 VBIAS2 VSS VSS NMOS65 W=3.2u L=0.3u
+M8 OUT VBIAS2 VSS VSS NMOS65 W=3.2u L=0.3u
+
+* NMOS Cascode Transistors
+M9 N7 VBIAS4 N3 VSS NMOS65 W=4.8u L=0.2u
+M10 N8 VBIAS4 OUT VSS NMOS65 W=4.8u L=0.2u
+
+* NMOS Bias Current Sources for cascode
+M11 N7 N7 VSS VSS NMOS65 W=6.4u L=0.3u
+M12 N8 N8 VSS VSS NMOS65 W=6.4u L=0.3u
+IBias1 N7 VSS 24u
+IBias2 N8 VSS 24u
+
+* Bias Voltage Generation Circuit
+* Reference Current
+IREF VDD NREF 10u
+MREF NREF NREF VSS VSS NMOS65 W=1u L=0.3u
+
+* Bias1: For PMOS current sources M5,M6 (0.7V)
+MB1 VBIAS1 NREF VDD VDD PMOS65 W=12.8u L=0.3u
+RB1 VBIAS1 VSS 100k
+
+* Bias2: For NMOS current sources M7,M8 (0.5V)
+MB2 VBIAS2 NREF VSS VSS NMOS65 W=3.2u L=0.3u
+RB2 VBIAS2 VDD 100k
+
+* Bias3: For PMOS cascode M3,M4 (1.0V)
+MB3 VBIAS3 VBIAS3 VDD VDD PMOS65 W=9.5u L=0.2u
+RB3 VBIAS3 VSS 50k
+
+* Bias4: For NMOS cascode M9,M10 (0.2V)
+MB4 VBIAS4 VBIAS4 VSS VSS NMOS65 W=4.8u L=0.2u
+RB4 VBIAS4 VDD 50k
+
+* Common-Mode Feedback (Simplified)
+RCM1 OUT CMID 100k
+RCM2 VCM CMID 100k
+VCM VCM 0 DC 0.6
+CCM CMID 0 10pF
+
+* Analysis Commands
+
+* DC Operating Point Analysis
+.op
+
+* DC Transfer Characteristic
+.dc VINP 0 1.2 0.01
+
+* AC Analysis for Gain and Phase Margin
+.ac dec 100 1k 10G
+.print ac vdb(out) vp(out)
+
+* Transient Analysis for Slew Rate and Settling
+.tran 0.1n 100n
+.print tran v(out)
+
+* Power Measurement
+.meas dc PWR avg power
+
+* Performance Measurements
+.meas ac GAIN max vdb(out)
+.meas ac GBW when vdb(out)=0
+.meas ac PM find vp(out) when vdb(out)=0
+.meas dc IDD avg i(VDD)
+.meas tran SR max deriv(v(out))
+
+* Output File Control
+.options post=2 nomod
+.option gmin=1e-12
+.option abstol=1e-9
+.option reltol=1e-3
+.option vntol=1e-6
+
+.end
